@@ -1,14 +1,15 @@
-import { Check, Copy } from "lucide-react";
+import { Icon } from "@client/components/icon";
 
 import { Status } from "@/components/feedback";
-import { Button } from "@/components/ui/button";
 import { useAction } from "@/lib/use-action";
 
 export const CopyButton = ({
   value,
   iconOnly = false,
   label,
+  className = iconOnly ? "icon-btn" : "btn btn--outline btn--sm",
 }: {
+  className?: string;
   iconOnly?: boolean;
   value: string;
   label: string;
@@ -21,23 +22,20 @@ export const CopyButton = ({
       throw new Error("Выделите текст и скопируйте его вручную.");
     }
   };
-  const Icon = action.message ? Check : Copy;
   return (
     <div className="copy-action">
-      <Button
+      <button
+        aria-label={iconOnly ? label : undefined}
+        className={className}
         disabled={action.busy}
         onClick={() => {
           void action.run(copy, "Скопировано");
         }}
-        aria-label={iconOnly ? label : undefined}
         title={iconOnly ? label : undefined}
-        size={iconOnly ? "icon-xs" : "sm"}
         type="button"
-        variant={iconOnly ? "ghost" : "outline"}
       >
-        <Icon aria-hidden="true" />
-        {!iconOnly && label}
-      </Button>
+        {iconOnly ? <Icon name="copy" size={15} /> : label}
+      </button>
       <Status error={action.error} message={action.message} />
     </div>
   );

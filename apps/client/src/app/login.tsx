@@ -1,7 +1,7 @@
 import { api, sessionClient, sessionKey } from "@client/api";
 import type { Customer } from "@client/api";
 import { Brand } from "@client/components/brand";
-import { ArrowRight } from "lucide-react";
+import { Icon } from "@client/components/icon";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -10,7 +10,7 @@ import { Field, formData } from "@/components/forms";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/lib/use-action";
 
-import "../features/details.css";
+import "./login.css";
 
 const LoginForm = ({
   signup,
@@ -71,7 +71,7 @@ const LoginForm = ({
         <Status error={action.error} />
         <Button disabled={action.busy} size="lg" type="submit">
           {signup ? "Создать аккаунт" : "Войти"}
-          <ArrowRight aria-hidden="true" />
+          <Icon name="arrow" />
         </Button>
       </form>
       <div className="access-alternate">
@@ -103,7 +103,9 @@ export const Login = () => {
   return (
     <main className="access-page">
       <header className="access-header">
-        <Brand />
+        <div className="logo">
+          <Brand />
+        </div>
         <span className="access-product">Клиентский кабинет</span>
       </header>
       <div className="access-body">

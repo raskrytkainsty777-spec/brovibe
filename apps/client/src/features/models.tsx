@@ -1,11 +1,10 @@
 import { modelsQuery } from "@client/api";
 import { CopyButton } from "@client/components/copy-button";
+import { Icon } from "@client/components/icon";
 import { useQuery } from "@tanstack/react-query";
-import { Box, Search } from "lucide-react";
 import { useState } from "react";
 
 import { QueryState } from "@/components/feedback";
-import { Input } from "@/components/ui/input";
 import { usd } from "@/lib/format";
 
 export const Models = () => {
@@ -16,102 +15,82 @@ export const Models = () => {
     `${name} ${id}`.toLowerCase().includes(needle)
   );
   return (
-    <section aria-label="Каталог моделей" className="detail-page">
-      <div className="record-frame">
-        <header className="record-toolbar">
-          <div className="record-heading">
-            <Box aria-hidden="true" />
-            <div>
-              <h2>Доступные модели</h2>
-              <p>
-                Передайте ID модели в поле <code>model</code> запроса.
-              </p>
-            </div>
-          </div>
-          {!!query.data?.length && (
-            <label className="search-control catalog-search">
-              <Search aria-hidden="true" size={16} />
-              <Input
-                aria-label="Поиск модели по имени или ID"
-                type="search"
-                placeholder="Поиск по имени или ID"
-                value={search}
-                onChange={(event) => setSearch(event.currentTarget.value)}
-              />
-            </label>
-          )}
-        </header>
-        <table
-          className="detail-grid model-table"
-          aria-label="Доступные модели и цены"
-        >
-          <thead>
-            <tr>
-              <th scope="col">Модель</th>
-              <th scope="col" className="catalog-id-col">
-                ID для API
-              </th>
-              <th scope="col" className="catalog-price">
-                Цена за 1 млн токенов
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {matches?.map((model) => {
-              const identifier = (
-                <div className="catalog-id">
-                  <code>{model.id}</code>
-                  <CopyButton
-                    iconOnly
-                    label={`Скопировать ID ${model.id}`}
-                    value={model.id}
-                  />
-                </div>
-              );
-              return (
-                <tr key={model.id}>
-                  <td className="catalog-name">
-                    <strong>{model.name}</strong>
-                    <div className="catalog-mobile-id">{identifier}</div>
-                  </td>
-                  <td className="catalog-id-col">{identifier}</td>
-                  <td className="catalog-price">
-                    {model.pricePerMillionTokensUsd === null ? (
-                      <>
-                        <span aria-hidden="true">—</span>
-                        <span className="sr-only">
-                          Фиксированной ставки нет
-                        </span>
-                      </>
-                    ) : (
-                      usd(model.pricePerMillionTokensUsd)
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <QueryState query={query} />
-        {!query.error && query.data?.length === 0 && (
-          <div className="detail-empty">
-            <Box aria-hidden="true" />
-            <h2>Каталог пока пуст</h2>
-            <p>Здесь появятся опубликованные модели и их тарифы.</p>
-          </div>
-        )}
-        {!!query.data?.length && matches?.length === 0 && (
-          <output className="detail-empty">
-            Моделей с таким именем или ID нет.
-          </output>
-        )}
-        {matches?.some((model) => model.pricePerMillionTokensUsd === null) && (
-          <p className="catalog-note">
-            Для моделей без фиксированной ставки стоимость каждого запроса
-            доступна <a href="#requests">в истории</a>.
-          </p>
+    <>
+      <div className="toolbar">
+        <p className="muted" style={{ margin: 0 }}>
+          Передайте ID модели в поле <code className="mono">model</code>{" "}
+          запроса.
+        </p>
+        <span className="spacer" />
+        {!!query.data?.length && (
+          <input
+            aria-label="Поиск модели по имени или ID"
+            className="select"
+            onChange={(event) => setSearch(event.currentTarget.value)}
+            placeholder="Поиск по имени или ID"
+            type="search"
+            value={search}
+          />
         )}
       </div>
-    </section>
+      <QueryState query={query} />
+      {!!matches?.length && (
+        <section
+          aria-label="Доступные модели и цены"
+          className="table-wrap"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard scrolling across the table.
+        >
+          <table className="t">
+            <thead>
+              <tr>
+                <th scope="col">Модель</th>
+                <th scope="col">ID для API</th>
+                <th scope="col" style={{ textAlign: "right" }}>
+                  Цена за 1 млн токенов, USD
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {matches.map((model) => (
+                <tr key={model.id}>
+                  <td>
+                    <b>{model.name}</b>
+                  </td>
+                  <td>
+                    <div className="model-id">
+                      <code className="mono">{model.id}</code>
+                      <CopyButton
+                        iconOnly
+                        label={`Скопировать ID ${model.id}`}
+                        value={model.id}
+                      />
+                    </div>
+                  </td>
+                  <td className="num">{usd(model.pricePerMillionTokensUsd)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {query.data?.length === 0 && (
+        <div className="empty">
+          <Icon name="models" size={32} />
+          <b>Каталог пока пуст</b>
+          <span className="muted" style={{ fontSize: 14 }}>
+            Здесь появятся опубликованные модели и их тарифы.
+          </span>
+        </div>
+      )}
+      {!!query.data?.length && matches?.length === 0 && (
+        <output className="empty">Моделей с таким именем или ID нет.</output>
+      )}
+      {matches?.some((model) => model.pricePerMillionTokensUsd === null) && (
+        <p className="muted" style={{ fontSize: 14, margin: 0 }}>
+          Для моделей без фиксированной ставки стоимость каждого запроса
+          доступна <a href="#usage">в истории</a>.
+        </p>
+      )}
+    </>
   );
 };

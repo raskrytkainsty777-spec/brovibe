@@ -1,18 +1,76 @@
 import { api, keysQuery } from "@client/api";
 import type { Key } from "@client/api";
 import { CopyButton } from "@client/components/copy-button";
+import { Icon } from "@client/components/icon";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Plus } from "lucide-react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { QueryState, Status } from "@/components/feedback";
-import { Field, formData } from "@/components/forms";
-import { closeModal, Modal } from "@/components/modal";
-import { Button } from "@/components/ui/button";
-import { ConfirmKey } from "@/features/keys/ui/confirm-key";
+import { formData } from "@/components/forms";
 import { dateLabel } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
+
+const KeyDialog = ({
+  busy,
+  children,
+  close,
+  drawer,
+  title,
+}: {
+  busy: boolean;
+  children: ReactNode;
+  close: () => void;
+  drawer?: boolean;
+  title: string;
+}) => {
+  const element = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = element.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- Escape dismisses the native dialog.
+    <dialog
+      aria-labelledby={titleId}
+      className={drawer ? "key-drawer" : "key-dialog"}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) {
+          close();
+        }
+      }}
+      onClick={(event) => {
+        if (!busy && event.target === event.currentTarget) {
+          close();
+        }
+      }}
+      ref={element}
+    >
+      <div className={drawer ? "drawer" : "modal"}>
+        <header>
+          <h2 id={titleId}>{title}</h2>
+          {drawer && (
+            <button
+              aria-label="Закрыть"
+              className="icon-btn"
+              disabled={busy}
+              onClick={close}
+              style={{ background: "var(--soft)" }}
+              type="button"
+            >
+              <Icon name="x" size={16} />
+            </button>
+          )}
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
+};
 
 const CreateKey = ({
   close,
@@ -24,9 +82,9 @@ const CreateKey = ({
   refresh: () => Promise<void>;
 }) => {
   const issue = useAction();
-  const formId = useId();
   const [secret, setSecret] = useState("");
-  const secretField = useRef<HTMLTextAreaElement>(null);
+  const secretField = useRef<HTMLElement>(null);
+  const inputId = useId();
   useEffect(() => {
     if (secret) {
       secretField.current?.focus();
@@ -43,194 +101,276 @@ const CreateKey = ({
       await refresh();
     }, "");
   };
+
   return (
-    <Modal
-      className="new-key-dialog"
+    <KeyDialog
       busy={issue.busy}
-      cancelLabel={secret ? "Готово" : "Отменить"}
       close={close}
-      title={secret ? "Ключ создан" : "Создать API-ключ"}
-      action={
-        secret ? (
-          <Button type="button" onClick={() => onConnect(secret)}>
-            Подключить с этим ключом
-          </Button>
-        ) : (
-          <Button type="submit" form={formId} disabled={issue.busy}>
-            Создать ключ
-          </Button>
-        )
-      }
+      title={secret ? "Ключ готов" : "Новый ключ"}
     >
       {secret ? (
         <>
-          <p>
-            Скопируйте секрет и сохраните его. После закрытия будет виден только
-            префикс.
-          </p>
-          <label className="field">
-            Секретный ключ
-            <textarea
-              ref={secretField}
-              readOnly
-              rows={2}
-              spellCheck={false}
-              value={secret}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-          </label>
-          <CopyButton label="Скопировать ключ" value={secret} />
+          <div className="warn">
+            <Icon name="warn" size={18} />
+            Ключ показывается один раз — сохраните его. Потом можно будет только
+            создать новый.
+          </div>
+          <code className="secret" ref={secretField} tabIndex={-1}>
+            {secret}
+          </code>
+          <div className="modal__actions">
+            <button
+              className="btn btn--outline"
+              disabled={issue.busy}
+              onClick={close}
+              type="button"
+            >
+              Готово
+            </button>
+            <CopyButton label="Скопировать" value={secret} />
+            <button
+              className="btn btn--primary"
+              onClick={() => onConnect(secret)}
+              type="button"
+            >
+              Подключить к инструменту
+            </button>
+          </div>
         </>
       ) : (
-        <form id={formId} onSubmit={create}>
-          <Field
-            label="Имя ключа"
-            maxLength={160}
-            name="name"
-            placeholder="Например, бот поддержки"
-            required
-          />
-          <p className="key-field-help">
-            Имя будет видно в истории запросов приложения.
-          </p>
+        <form className="key-form" onSubmit={create}>
+          <div className="field">
+            <label htmlFor={inputId}>Название</label>
+            <input
+              className="input"
+              defaultValue="Claude Code — ноутбук"
+              id={inputId}
+              maxLength={160}
+              name="name"
+              onFocus={(event) => event.currentTarget.select()}
+              required
+            />
+            <span className="muted" style={{ fontSize: 12 }}>
+              Чтобы потом понимать, откуда идёт расход
+            </span>
+          </div>
+          <div className="modal__actions">
+            <button
+              className="btn btn--outline"
+              disabled={issue.busy}
+              onClick={close}
+              type="button"
+            >
+              Отмена
+            </button>
+            <button
+              className="btn btn--primary"
+              disabled={issue.busy}
+              type="submit"
+            >
+              Создать
+            </button>
+          </div>
         </form>
       )}
       <Status error={issue.error} />
-    </Modal>
+    </KeyDialog>
+  );
+};
+
+const KeySettings = ({
+  item,
+  close,
+  refresh,
+}: {
+  item: Key;
+  close: () => void;
+  refresh: () => Promise<void>;
+}) => {
+  const [confirming, setConfirming] = useState(false);
+  const revoke = useAction();
+  return (
+    <KeyDialog busy={revoke.busy} close={close} drawer title={item.name}>
+      <div className="field">
+        <span className="label">Ключ</span>
+        <span className="mono">{item.prefix}…</span>
+      </div>
+      <div className="field">
+        <span className="label">Создан, UTC</span>
+        <time dateTime={item.createdAt}>{dateLabel(item.createdAt)}</time>
+      </div>
+      <div className="field">
+        <span className="label">Статус</span>
+        <span>{item.revokedAt ? "Выключен" : "Активен"}</span>
+      </div>
+      {confirming && (
+        <p className="warn">
+          Приложения с этим ключом потеряют доступ к API. История запросов
+          сохранится.
+        </p>
+      )}
+      <Status error={revoke.error} />
+      <footer>
+        {!item.revokedAt && (
+          <button
+            className="btn btn--link"
+            disabled={revoke.busy}
+            onClick={() => {
+              if (!confirming) {
+                setConfirming(true);
+                return;
+              }
+              void revoke.run(async () => {
+                await api(`/keys/${item.id}/revoke`, { method: "POST" });
+                await refresh();
+                close();
+              });
+            }}
+            style={{ color: "var(--danger)", padding: "10px 0" }}
+            type="button"
+          >
+            {confirming ? "Подтвердить отзыв" : "Отозвать ключ"}
+          </button>
+        )}
+        <button
+          className="btn btn--outline"
+          disabled={revoke.busy}
+          onClick={close}
+          type="button"
+        >
+          Закрыть
+        </button>
+      </footer>
+    </KeyDialog>
   );
 };
 
 export const Keys = ({
+  createInitially = false,
   onConnect,
 }: {
+  createInitially?: boolean;
   onConnect: (secret: string) => void;
 }) => {
   const query = useQuery(keysQuery);
   const client = useQueryClient();
-  const [revoking, setRevoking] = useState<Key | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [notice, setNotice] = useState("");
-  const createButton = useRef<HTMLButtonElement>(null);
+  const [item, setItem] = useState<Key | null>(null);
+  const [creating, setCreating] = useState(createInitially);
   const refresh = () =>
     client.invalidateQueries({ queryKey: keysQuery.queryKey });
+  const openCreate = () => setCreating(true);
   return (
-    <div className="detail-page">
-      <section className="key-records record-frame">
-        <header className="record-toolbar">
-          <div className="record-heading">
-            <KeyRound aria-hidden="true" />
-            <div>
-              <h2>Ключи приложений</h2>
-              <p>Полный ключ виден только в момент создания.</p>
-            </div>
-          </div>
-          <Button
-            ref={createButton}
-            type="button"
+    <>
+      <div className="keys-toolbar">
+        <p className="muted" style={{ margin: 0 }}>
+          Один ключ подходит ко всем моделям. Для каждого инструмента лучше
+          отдельный — так проще видеть расход.
+        </p>
+        <button
+          aria-haspopup="dialog"
+          className="btn btn--primary"
+          onClick={openCreate}
+          type="button"
+        >
+          + Создать ключ
+        </button>
+      </div>
+      <QueryState query={query} />
+      {query.data?.length === 0 && (
+        <div className="empty">
+          <span className="key-icon">
+            <Icon name="keys" size={24} />
+          </span>
+          <b>Ключей пока нет</b>
+          <span className="muted" style={{ fontSize: 14 }}>
+            Создайте ключ и вставьте его в свой инструмент или сервис.
+          </span>
+          <button
             aria-haspopup="dialog"
-            onClick={() => {
-              setNotice("");
-              setCreating(true);
-            }}
+            className="btn btn--primary"
+            onClick={openCreate}
+            style={{ marginTop: 6 }}
+            type="button"
           >
-            <Plus aria-hidden="true" />
-            Создать ключ
-          </Button>
-        </header>
-        <Status message={notice} />
-        <table className="detail-grid key-table" aria-label="Мои API-ключи">
-          <thead>
-            <tr>
-              <th scope="col">Имя и префикс</th>
-              <th scope="col" className="key-date-col">
-                Создан, UTC
-              </th>
-              <th scope="col" className="key-status-col">
-                Статус
-              </th>
-              <th scope="col" className="key-action-col">
-                Действия
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {query.data?.map((key) => {
-              const date = (
-                <time dateTime={key.createdAt}>{dateLabel(key.createdAt)}</time>
-              );
-              const status = (
-                <span
-                  className="key-state"
-                  data-active={!key.revokedAt || undefined}
-                >
-                  {key.revokedAt ? "Отозван" : "Действует"}
-                </span>
-              );
-              return (
+            Создать первый ключ
+          </button>
+        </div>
+      )}
+      {!!query.data?.length && (
+        <section
+          aria-label="Мои API-ключи"
+          className="table-wrap"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard scrolling across the table.
+        >
+          <table className="t" style={{ minWidth: 820 }}>
+            <thead>
+              <tr>
+                <th scope="col">Название</th>
+                <th scope="col">Ключ</th>
+                <th scope="col">Создан, UTC</th>
+                <th scope="col">Использован</th>
+                <th scope="col">Расход / лимит</th>
+                <th scope="col">Статус</th>
+                <th scope="col">
+                  <span className="sr-only">Действия</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {query.data.map((key) => (
                 <tr key={key.id}>
-                  <td className="key-identity">
-                    <strong>{key.name}</strong>
-                    <code className="key-line">{key.prefix}…</code>
-                    <small className="key-mobile-date">Создан {date} UTC</small>
-                    <div className="key-mobile-status">{status}</div>
+                  <td>
+                    <b style={{ fontWeight: 600 }}>{key.name}</b>
                   </td>
-                  <td className="key-date-col">{date}</td>
-                  <td className="key-status-col">{status}</td>
-                  <td className="key-action-col">
-                    {!key.revokedAt && (
-                      <Button
-                        onClick={() => setRevoking(key)}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        Отозвать
-                        <span className="sr-only"> ключ {key.name}</span>
-                      </Button>
-                    )}
+                  <td className="mono">{key.prefix}…</td>
+                  <td className="muted">
+                    <time dateTime={key.createdAt}>
+                      {dateLabel(key.createdAt)}
+                    </time>
+                  </td>
+                  <td className="muted">—</td>
+                  <td className="mono">—</td>
+                  <td>
+                    <span
+                      className={key.revokedAt ? "badge" : "badge badge--ok"}
+                    >
+                      {key.revokedAt ? "Выключен" : "Активен"}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      aria-haspopup="dialog"
+                      aria-label={`Настроить ключ ${key.name}`}
+                      className="btn btn--outline btn--sm"
+                      onClick={() => setItem(key)}
+                      type="button"
+                    >
+                      Настроить
+                    </button>
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <QueryState query={query} />
-        {!query.error && query.data?.length === 0 && (
-          <div className="detail-empty">
-            <KeyRound aria-hidden="true" />
-            <div>
-              <h3>Ключей пока нет</h3>
-              <p>Выпустите первый ключ для подключения к API.</p>
-            </div>
-          </div>
-        )}
-      </section>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       {creating && (
         <CreateKey
           close={() => setCreating(false)}
-          onConnect={onConnect}
+          onConnect={(secret) => {
+            setCreating(false);
+            onConnect(secret);
+          }}
           refresh={refresh}
         />
       )}
-      {revoking && (
-        <ConfirmKey
-          close={() => setRevoking(null)}
-          confirm={async (dialog) => {
-            await api(`/keys/${revoking.id}/revoke`, { method: "POST" });
-            await refresh();
-            await closeModal(dialog);
-            setRevoking(null);
-            setNotice("Ключ отозван");
-            createButton.current?.focus();
-          }}
-          destructive
-          submitLabel="Отозвать ключ"
-          title={`Отозвать ключ «${revoking.name}»?`}
-        >
-          Приложения с этим ключом потеряют доступ к API. История их запросов
-          сохранится.
-        </ConfirmKey>
+      {item && (
+        <KeySettings
+          close={() => setItem(null)}
+          item={item}
+          refresh={refresh}
+        />
       )}
-    </div>
+    </>
   );
 };

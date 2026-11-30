@@ -1,0 +1,142 @@
+.access-page {
+  --access-gutter: clamp(1rem, 2vw, 2rem);
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(18rem, 39%) minmax(0, 1fr);
+  padding: var(--access-gutter);
+  color: var(--ink);
+  background: var(--bg);
+}
+.access-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.5rem, 3vw, 3rem);
+  border-radius: 0.75rem;
+  background: #141413;
+  color: #faf9f5;
+}
+.access-header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 17% 0 12%;
+  background: url("../assets/route-ribbon.svg") center 47% / 114% auto no-repeat;
+}
+.access-header .logo {
+  color: inherit;
+}
+.access-header .base {
+  fill: currentColor;
+}
+.access-product {
+  font-size: 0.92rem;
+  font-weight: 540;
+  letter-spacing: -0.01em;
+  color: #dedcd1;
+}
+.access-body {
+  display: grid;
+  place-items: center;
+  padding: 3rem clamp(1.5rem, 6vw, 7rem);
+}
+.access-card {
+  width: min(100%, 25rem);
+}
+.access-card h1 {
+  font-size: clamp(2.15rem, 3.65vw, 3.5rem);
+  letter-spacing: -0.06em;
+  line-height: 1.05;
+  font-weight: 595;
+  overflow-wrap: anywhere;
+}
+.access-hint {
+  margin-top: 0.8rem;
+  font-size: 0.92rem;
+}
+.access-form {
+  display: grid;
+  gap: 1.1rem;
+  padding-block-start: 1.45rem;
+  border-top: 1px solid var(--ui-color-border);
+  margin-block: 1.65rem 1.3rem;
+}
+.access-form .field {
+  gap: 0.45rem;
+}
+.access-form input[data-slot] {
+  width: 100%;
+  color: var(--ink);
+  background: var(--surface);
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--line-2);
+  font-size: 1rem;
+}
+.access-field-note {
+  color: var(--ui-color-text-muted);
+  font-size: 0.78rem;
+  margin-block-start: -0.7rem;
+}
+.access-form [type="submit"] {
+  justify-content: space-between;
+  border-radius: 999px;
+}
+.access-form .form-status:empty {
+  display: none;
+}
+.access-alternate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.4rem;
+  padding-block-start: 1.05rem;
+  border-top: 1px solid var(--ui-color-border);
+  font-size: 0.87rem;
+  color: var(--ui-color-text-muted);
+}
+.access-switch {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .access-form
+    .field
+    input[data-slot]:not(:disabled):not(:focus-visible):hover {
+    border-color: var(--ink);
+  }
+}
+@media (max-width: 47rem) {
+  .access-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    padding: 0;
+  }
+  .access-header {
+    padding: 1.15rem clamp(1.25rem, 5vw, 2rem);
+    border-radius: 0;
+    gap: 0.45rem;
+  }
+  .access-header::after {
+    inset: 0 0 0 auto;
+    width: min(29%, 10rem);
+    background-size: 140% auto;
+    background-position: center;
+  }
+  .access-product {
+    font-size: 0.76rem;
+  }
+  .access-body {
+    align-items: start;
+    padding: clamp(2.25rem, 7vh, 4.5rem) 1.5rem 2rem;
+  }
+}
+
+.access-switch:not(:disabled):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

@@ -1,91 +1,88 @@
 import { api, sessionClient, sessionKey, usageQuery } from "@client/api";
 import type { Customer } from "@client/api";
 import { Brand } from "@client/components/brand";
-import { CopyButton } from "@client/components/copy-button";
+import { Icon } from "@client/components/icon";
+import { OtherPage, Settings } from "@client/features/account";
 import { AccountBalance } from "@client/features/balance";
 import { Connect } from "@client/features/connect";
+import { Docs } from "@client/features/docs";
 import { Keys } from "@client/features/keys";
 import { Models } from "@client/features/models";
 import { Overview } from "@client/features/overview";
 import { Requests } from "@client/features/requests";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Boxes,
-  Cable,
-  ChartNoAxesCombined,
-  History,
-  KeyRound,
-  LogOut,
-  Menu,
-  Wallet,
-  X,
-} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Status } from "@/components/feedback";
-import { Button } from "@/components/ui/button";
 import { usd } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 
-const sections = {
-  overview: {
-    label: "Обзор",
-    title: "Обзор",
-    Icon: ChartNoAxesCombined,
-  },
-  balance: {
-    label: "Баланс",
-    title: "Баланс",
-    Icon: Wallet,
-  },
-  requests: {
-    label: "История запросов",
-    title: "История запросов",
-    Icon: History,
-  },
-  keys: { label: "API-ключи", title: "API-ключи", Icon: KeyRound },
-  models: {
-    label: "Модели и тарифы",
-    title: "Модели и тарифы",
-    Icon: Boxes,
-  },
-  connect: {
-    label: "Подключение",
-    title: "Подключение к API",
-    Icon: Cable,
-  },
-};
+import { initialTheme, saveTheme } from "./theme";
 
-const currentSection = () => {
-  const hash = window.location.hash.slice(1);
-  return Object.hasOwn(sections, hash)
-    ? (hash as keyof typeof sections)
-    : "overview";
+const titles = {
+  overview: "Обзор",
+  usage: "Использование",
+  billing: "Оплата",
+  studio: "Нейростудия",
+  helper: "Помощник",
+  connect: "Подключение",
+  keys: "API-ключи",
+  models: "Модели и цены",
+  docs: "API-документация",
+  org: "Организация и документы",
+  team: "Команда",
+  referral: "Реферальная программа",
+  settings: "Настройки",
+  support: "Поддержка",
+};
+type Section = keyof typeof titles;
+
+const groups = [
+  {
+    title: "Основное",
+    sections: ["overview", "usage", "billing", "studio", "helper"],
+  },
+  { title: "Разработка", sections: ["connect", "keys", "models", "docs"] },
+  {
+    title: "Аккаунт и помощь",
+    sections: ["org", "team", "referral", "settings", "support"],
+  },
+] as const;
+
+const currentSection = (): Section => {
+  const [hash] = window.location.hash.slice(1).split("?");
+  if (hash === "balance") {
+    return "billing";
+  }
+  if (hash === "requests") {
+    return "usage";
+  }
+  return Object.hasOwn(titles, hash) ? (hash as Section) : "overview";
 };
 
 const Balance = () => {
   const query = useQuery(usageQuery);
+  const balance = usd(query.data?.balanceUsd ?? null);
   return (
-    <a className="balance" href="#balance" title="Открыть баланс и списания">
-      <span className="sr-only">Баланс в долларах США</span>
-      {query.data ? (
-        <strong>{usd(query.data.balanceUsd)}</strong>
-      ) : (
-        <span>{query.isPending ? "Загрузка…" : "Недоступен"}</span>
-      )}
-    </a>
+    <span className="balance-pill">
+      <span className="lbl muted">Баланс</span>
+      <b title={balance}>{balance}</b>
+    </span>
   );
 };
 
 export const Workspace = ({ user }: { user: Customer }) => {
   const [section, setSection] = useState(currentSection);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const { title } = sections[section];
+  const [theme, setTheme] = useState(initialTheme);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [connectionKey, setConnectionKey] = useState("");
+  const [createKey, setCreateKey] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const lastSection = useRef(section);
-  const drawer = useRef<HTMLDialogElement>(null);
+  const menu = useRef<HTMLDialogElement>(null);
   const action = useAction();
+  const title = titles[section];
+
   useEffect(() => {
     const forgetKey = () => setConnectionKey("");
     const navigate = () => {
@@ -93,7 +90,12 @@ export const Workspace = ({ user }: { user: Customer }) => {
       if (next !== "connect") {
         forgetKey();
       }
+      if (next !== "keys") {
+        setCreateKey(false);
+      }
+      menu.current?.close();
       setSection(next);
+      window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", navigate);
     window.addEventListener("pagehide", forgetKey);
@@ -102,23 +104,32 @@ export const Workspace = ({ user }: { user: Customer }) => {
       window.removeEventListener("pagehide", forgetKey);
     };
   }, []);
+
   useEffect(() => {
-    document.title = `${title} · BroVibe`;
+    document.title = `${title} — BroVibe`;
     if (section !== lastSection.current) {
-      heading.current?.focus();
+      heading.current?.focus({ preventScroll: true });
       lastSection.current = section;
     }
   }, [section, title]);
+
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 50rem)");
+    const mobile = window.matchMedia("(max-width: 900px)");
     const resize = () => {
       if (!mobile.matches) {
-        drawer.current?.close();
+        menu.current?.close();
       }
     };
     mobile.addEventListener("change", resize);
     return () => mobile.removeEventListener("change", resize);
   }, []);
+
+  const toggleTheme = () => {
+    const next = theme === "light" ? "dark" : "light";
+    saveTheme(next);
+    setTheme(next);
+  };
+
   const logout = () => {
     void action.run(async () => {
       await api("/session", { method: "DELETE" });
@@ -126,157 +137,188 @@ export const Workspace = ({ user }: { user: Customer }) => {
       sessionClient.setQueryData(sessionKey, null);
     });
   };
+
+  const openCreateKey = () => {
+    setCreateKey(true);
+    window.location.hash = "keys";
+  };
+
   const connectWithKey = (secret: string) => {
     setConnectionKey(secret);
     window.location.hash = "connect";
   };
+
   const views = {
-    overview: <Overview />,
-    balance: <AccountBalance />,
-    requests: <Requests />,
-    keys: <Keys onConnect={connectWithKey} />,
-    models: <Models />,
+    overview: <Overview email={user.email} onCreateKey={openCreateKey} />,
+    usage: <Requests />,
+    billing: <AccountBalance />,
     connect: (
-      <Connect secret={connectionKey} onSecretChange={setConnectionKey} />
+      <Connect onSecretChange={setConnectionKey} secret={connectionKey} />
     ),
+    keys: <Keys createInitially={createKey} onConnect={connectWithKey} />,
+    models: <Models />,
+    docs: <Docs />,
+    settings: <Settings onToggleTheme={toggleTheme} theme={theme} />,
   };
-  const navigation = (
-    <nav aria-label="Разделы кабинета" className="side-nav">
-      {[
-        { group: "Кабинет", ids: ["overview", "requests", "balance"] as const },
-        { group: "Разработка", ids: ["keys", "models", "connect"] as const },
-      ].map(({ group, ids }) => (
-        <div className="nav-group" key={group}>
-          <span className="nav-group-title">{group}</span>
-          {ids.map((id) => {
-            const { label, Icon } = sections[id];
-            return (
+
+  const [username] = user.email.split("@");
+
+  const sidebar = (mobile = false) => (
+    <>
+      <div className="side-heading">
+        <a
+          className="logo"
+          href="#overview"
+          onClick={() => menu.current?.close()}
+        >
+          <Brand />
+        </a>
+        {mobile && (
+          <button
+            aria-label="Закрыть меню"
+            className="icon-btn burger close-menu"
+            onClick={() => menu.current?.close()}
+            type="button"
+          >
+            <Icon name="x" strokeWidth={2} />
+          </button>
+        )}
+      </div>
+
+      <nav aria-label="Разделы кабинета" className="nav">
+        {groups.map((group) => (
+          <div key={group.title}>
+            <div className="nav__group-title">{group.title}</div>
+            {group.sections.map((id) => (
               <a
                 aria-current={section === id ? "page" : undefined}
                 href={`#${id}`}
                 key={id}
-                onClick={() => drawer.current?.close()}
+                onClick={() => menu.current?.close()}
+                rel={id === "docs" ? "noopener" : undefined}
+                target={id === "docs" ? "_blank" : undefined}
               >
-                <Icon aria-hidden="true" />
-                {label}
+                <Icon name={id} />
+                <span>{titles[id]}</span>
+                {id === "docs" && (
+                  <span className="ext">
+                    <Icon name="ext" size={13} strokeWidth={2} />
+                  </span>
+                )}
               </a>
-            );
-          })}
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <div className="profile">
+        <span aria-hidden="true" className="avatar">
+          {username.slice(0, 2).toLocaleUpperCase("ru")}
+        </span>
+        <div className="profile__text">
+          <div className="profile-name">{username}</div>
+          <div title={user.email}>{user.email}</div>
         </div>
-      ))}
-    </nav>
-  );
-  const base = `${window.location.origin}/v1`;
-  const sideFooter = (
-    <footer className="side-footer">
-      <div className="side-endpoint">
-        <span>Адрес API</span>
-        <div>
-          <code title={base}>{window.location.host}/v1</code>
-          <CopyButton
-            iconOnly
-            label="Скопировать базовый адрес API"
-            value={base}
-          />
-        </div>
+        <button
+          aria-label="Выйти"
+          className="icon-btn"
+          disabled={action.busy}
+          onClick={logout}
+          title="Выйти"
+          type="button"
+        >
+          <Icon name="logout" />
+        </button>
       </div>
-      <p className="profile-email">{user.email}</p>
-    </footer>
+      {action.error && <Status error={action.error} />}
+    </>
   );
-  const homeLink = (
-    <a
-      href="#overview"
-      aria-label="BroVibe — обзор"
-      onClick={() => drawer.current?.close()}
-    >
-      <Brand />
-    </a>
-  );
+
   return (
-    <div className="workspace">
+    <div className="app">
       <a
         className="skip-link"
         href="#content"
         onClick={(event) => {
           event.preventDefault();
-          heading.current?.focus();
+          document.querySelector<HTMLElement>("#content")?.focus();
         }}
       >
         К содержимому
       </a>
-      <aside className="side-desktop">
-        <div className="side-identity">{homeLink}</div>
-        {navigation}
-        {sideFooter}
+      <aside aria-label="Меню кабинета" className="side">
+        {sidebar()}
       </aside>
       <dialog
         aria-label="Меню кабинета"
-        className="side-drawer"
-        id="navigation-drawer"
-        onClose={() => setDrawerOpen(false)}
-        ref={drawer}
+        className="side"
+        closedby="any"
+        id="side"
+        onClose={() => setMenuOpen(false)}
+        ref={menu}
       >
-        <div className="drawer-interior">
-          <header>
-            {homeLink}
-            <Button
-              aria-label="Закрыть меню"
-              onClick={() => drawer.current?.close()}
-              size="icon-sm"
-              type="button"
-              variant="ghost"
-            >
-              <X aria-hidden="true" />
-            </Button>
-          </header>
-          {navigation}
-          {sideFooter}
-        </div>
+        {sidebar(true)}
       </dialog>
-      <main className="page" id="content">
-        <header className="page-heading">
-          <div className="mobile-mast">
-            <Button
-              aria-controls="navigation-drawer"
-              aria-expanded={drawerOpen}
-              aria-haspopup="dialog"
-              aria-label="Открыть меню"
-              className="menu-toggle"
-              onClick={() => {
-                drawer.current?.showModal();
-                setDrawerOpen(true);
-              }}
-              size="icon"
-              type="button"
-              variant="outline"
-            >
-              <Menu aria-hidden="true" />
-            </Button>
-            <Brand />
-          </div>
+
+      <div className="main">
+        <header className="topbar">
+          <button
+            aria-controls="side"
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-label="Открыть меню"
+            className="icon-btn burger"
+            onClick={() => {
+              menu.current?.showModal();
+              setMenuOpen(true);
+            }}
+            type="button"
+          >
+            <Icon name="menu" strokeWidth={2} />
+          </button>
           <h1 ref={heading} tabIndex={-1}>
             {title}
           </h1>
-          <div className="account-tools">
-            <Balance />
-            <Button
-              aria-label="Выйти из кабинета"
-              title="Выйти из кабинета"
-              disabled={action.busy}
-              onClick={logout}
-              size="icon-sm"
+          <div className="topbar__links">
+            <span className="telegram-link" title="Telegram-канал не настроен">
+              Telegram-канал
+            </span>
+            <a href="#support">Поддержка</a>
+            <button
+              aria-label="Уведомления"
+              className="icon-btn"
+              popoverTarget="notifications"
               type="button"
-              variant="ghost"
             >
-              <LogOut aria-hidden="true" />
-            </Button>
+              <Icon name="bell" size={19} />
+            </button>
+            <div className="notifications" id="notifications" popover="auto">
+              Нет уведомлений
+            </div>
+            <button
+              aria-label={theme === "light" ? "Тёмная тема" : "Светлая тема"}
+              className="icon-btn"
+              onClick={toggleTheme}
+              type="button"
+            >
+              <Icon name={theme === "light" ? "moon" : "sun"} size={19} />
+            </button>
           </div>
+          <Balance />
+          <a className="btn btn--primary top-up" href="#billing">
+            + Пополнить
+          </a>
         </header>
-        <div className="page-body">
-          <Status error={action.error} />
-          {views[section]}
-        </div>
-      </main>
+        <main className="content" id="content" tabIndex={-1}>
+          <section aria-label={title} className="page is-active">
+            {Object.hasOwn(views, section) ? (
+              views[section as keyof typeof views]
+            ) : (
+              <OtherPage title={title} />
+            )}
+          </section>
+        </main>
+      </div>
     </div>
   );
 };

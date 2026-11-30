@@ -2,15 +2,15 @@ import { expect, test } from "bun:test";
 
 import { modelsQuery, requestsQuery, usageQuery } from "@client/api";
 import { Overview } from "@client/features/overview";
+import { Requests } from "@client/features/requests";
 import { UsageChart } from "@client/features/usage-chart";
-import type { Metric } from "@client/features/usage-chart";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const overview = (
+const portal = (
   prices: (string | null)[],
-  waitingForReceipt = false,
-  metric?: Metric
+  view: "overview" | "usage" | "chart" = "usage",
+  waitingForReceipt = false
 ) => {
   const days = Array.from({ length: 30 }, (_, i) => ({
     date: `2026-01-${String(i + 1).padStart(2, "0")}`,
@@ -20,8 +20,8 @@ const overview = (
     unpricedCount: prices[i] === null && waitingForReceipt ? 1 : 0,
     spendUsd: prices[i] ?? "0",
   }));
-  if (metric) {
-    return renderToStaticMarkup(<UsageChart days={days} metric={metric} />);
+  if (view === "chart") {
+    return renderToStaticMarkup(<UsageChart days={days} />);
   }
   const client = new QueryClient();
   client.setQueryData(modelsQuery.queryKey, []);
@@ -57,56 +57,45 @@ const overview = (
   });
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <Overview />
+      {view === "overview" ? <Overview /> : <Requests />}
     </QueryClientProvider>
   );
 };
 
 test("charts sum real daily amounts exactly while history retains each final price", () => {
-  const prices = ["0.000000000001", "0.000000000010", "0.000000000000", null];
-  const html = overview(prices);
+  const html = portal([
+    "0.000000000001",
+    "0.000000000010",
+    "0.000000000000",
+    null,
+  ]);
   expect(html).toContain("$0.000000000011<");
   expect(html).toContain("$0.00000000001<");
   expect(html).toContain("$0<");
   expect(html).toContain("Выполняется");
   expect(html).toContain("408<");
-  expect(html).not.toContain("На сверке");
 });
 
-test("first login offers three metrics and a single chart with thirty genuine zero days", () => {
-  const html = overview([]);
-  expect(html).toContain("За этот период запросов нет");
-  expect(html.match(/class="usage-plot"/gu)).toHaveLength(1);
-  expect(html.match(/class="usage-zero"/gu)).toHaveLength(1);
-  expect(html).toContain('max="29"');
-  expect(html).not.toContain('class="usage-area"');
-  expect(html).toContain("Расходы</span>");
-  expect(html).toContain("Токены</span>");
-  expect(html.match(/class="usage-value"/gu)).toHaveLength(3);
-  expect(html.match(/class="usage-guide"/gu)).toHaveLength(5);
-  expect(html).toContain("<span>4</span>");
+test("first login shows the reference empty states and real balance", () => {
+  const overview = portal([], "overview");
+  expect(overview).toContain("Статистика появится после первых запросов");
+  expect(overview).toContain('class="big-num">$5<');
+  expect(portal([])).toContain("Статистика появится после первого запроса");
+  expect(overview).not.toContain('class="bar"');
+});
+
+test("the confirmed bars represent all thirty days", () => {
+  const html = portal(["0.25", "0.50"], "chart");
+  expect(html.match(/class="bar"/gu)).toHaveLength(30);
+  expect(html).toContain("$0.25");
+  expect(html).toContain("$0.5");
   expect(html).not.toContain("NaN");
 });
 
 test("a completed request awaiting a receipt is never shown as free", () => {
-  const html = overview([null], true);
+  const html = portal([null], "usage", true);
   expect(html).toContain("Ожидается сумма");
-  const spend = overview([null], true, "spend");
-  expect(spend).toContain('class="usage-pending"');
-  expect(html).not.toContain('class="usage-value">$0');
-});
-
-test("daily activity uses gradients for the confirmed area, line and both token series", () => {
-  const html = overview(["0.25", "0.50"]);
-  expect(html).toMatch(/class="usage-area" fill="url\(#[^"]+-area\)"/u);
-  expect(html).toMatch(/class="usage-line" stroke="url\(#[^"]+-stroke\)"/u);
-  const tokens = overview(["0.25", "0.50"], false, "tokens");
-  expect(tokens).toMatch(/<rect fill="url\(#[^"]+-input\)"/u);
-  expect(tokens).toMatch(/<rect fill="url\(#[^"]+-output\)"/u);
-});
-
-test("a missing supplier receipt separates two confirmed spend segments", () => {
-  const html = overview(["0.24", "0.12", null, "0.35"], true, "spend");
-  expect(html.match(/class="usage-area"/gu)).toHaveLength(2);
-  expect(html.match(/class="usage-pending"/gu)).toHaveLength(1);
+  expect(html).toContain("<div>Расход</div><div>—</div>");
+  expect(html).toContain('class="c3"');
+  expect(html).not.toContain('<td class="num">$0</td>');
 });

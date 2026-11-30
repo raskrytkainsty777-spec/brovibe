@@ -1,6 +1,5 @@
-import type { UsageDay } from "@client/api";
+import type { RequestRow, UsageDay } from "@client/api";
 import { Decimal } from "decimal.js";
-import { useId, useState } from "react";
 
 import { digits, usd } from "@/lib/format";
 
@@ -11,16 +10,16 @@ const shortDay = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "UTC",
 });
 const axisNumber = new Intl.NumberFormat("ru-RU", {
-  notation: "compact",
   maximumSignificantDigits: 3,
+  notation: "compact",
 });
 export const dayLabel = (date: string) =>
   shortDay.format(new Date(`${date}T00:00:00Z`));
 
 export const metrics = {
-  requests: "Запросы",
-  spend: "Расходы",
-  tokens: "Токены",
+  spend: "Расход",
+  requests: "Запросов",
+  tokens: "Токенов",
 };
 export type Metric = keyof typeof metrics;
 
@@ -45,25 +44,17 @@ export const metricTotal = (days: UsageDay[], metric: Metric) => {
   return digits.format(count);
 };
 
-const valuesForDay = (day: UsageDay, metric: Metric) => {
-  if (metric === "tokens") {
-    return [Number(day.inputTokens), Number(day.outputTokens)];
+export const modelSpend = (rows: RequestRow[]) => {
+  const totals = new Map<string, Decimal>();
+  for (const row of rows) {
+    if (row.priceUsd !== null) {
+      totals.set(
+        row.model,
+        (totals.get(row.model) ?? new Money(0)).plus(row.priceUsd)
+      );
+    }
   }
-  return [metric === "spend" ? Number(day.spendUsd) : day.requestCount, 0];
-};
-
-const pointDetail = (day: UsageDay, metric: Metric) => {
-  if (metric === "tokens") {
-    return `Вход ${digits.format(BigInt(day.inputTokens))} · Выход ${digits.format(BigInt(day.outputTokens))}`;
-  }
-  if (metric === "spend" && day.unpricedCount > 0) {
-    return new Money(day.spendUsd).isZero()
-      ? "Ожидается сумма"
-      : `${usd(day.spendUsd)} · частичный расход`;
-  }
-  return metric === "spend"
-    ? usd(day.spendUsd)
-    : digits.format(day.requestCount);
+  return [...totals].toSorted((a, b) => b[1].comparedTo(a[1]));
 };
 
 const scaleLabel = (value: number) =>
@@ -71,341 +62,81 @@ const scaleLabel = (value: number) =>
     ? value.toExponential(1)
     : axisNumber.format(value);
 
-const axisTicks = (max: number, metric: Metric) => {
-  const range = max || (metric === "spend" ? 1 : 4);
-  const rawTick = metric === "spend" ? range / 4 : Math.max(1, range / 4);
-  const base = 10 ** Math.floor(Math.log10(rawTick));
-  const tick =
-    [1, 2, 2.5, 5, 10]
-      .map((n) => n * base)
-      .find(
-        (n) => n >= rawTick && (metric === "spend" || Number.isInteger(n))
-      ) ?? 10 * base;
-  const tickCount = Math.ceil(range / tick);
-  return Array.from(
-    { length: tickCount + 1 },
-    (_, i) => (tickCount - i) * tick
-  );
-};
-
-const confirmedSegments = (
-  length: number,
-  awaiting: (index: number) => boolean
-) => {
-  // A missing receipt breaks the line until the supplier confirms its cost.
-  const segments: number[][] = [];
-  let segment: number[] = [];
-  for (let i = 0; i < length; i += 1) {
-    if (awaiting(i)) {
-      segment = [];
-    } else {
-      if (segment.length === 0) {
-        segments.push(segment);
-      }
-      segment.push(i);
-    }
-  }
-  return segments;
-};
-
-export const UsageChart = ({
+export const SpendBars = ({
   days,
-  metric,
+  max,
+  height,
 }: {
   days: UsageDay[];
-  metric: Metric;
-}) => {
-  const gradientId = useId();
-  const paint = (kind: string) => `url(#${gradientId}-${kind})`;
-  const [selected, setSelected] = useState<number | null>(null);
-  const data = days.map((day) => valuesForDay(day, metric));
-  const max = Math.max(0, ...data.map(([a, b]) => a + b));
-  const ticks = axisTicks(max, metric);
-  const [top] = ticks;
-  const index = Math.min(selected ?? days.length - 1, days.length - 1);
-  const step = 100 / days.length;
-  const x = (i: number) => step * (i + 0.5);
-  const y = (value: number) => 98 - (value / top) * 96;
-  const awaiting = (i: number) =>
-    metric === "spend" && days[i].unpricedCount > 0 && data[i][0] === 0;
-  const hasGap = data.some((_, i) => awaiting(i));
-  const segments =
-    metric !== "tokens" && max > 0
-      ? confirmedSegments(days.length, awaiting)
-      : [];
-  const last = days.length - 1;
-  const tickIndices = [
-    ...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last]),
+  max: number;
+  height: number;
+}) => (
+  <ul className="bars usage-bars" style={{ height }}>
+    {days.map((day) => {
+      const value = Number(day.spendUsd);
+      const pending = day.unpricedCount > 0;
+      const confirmed = usd(day.spendUsd);
+      let charge = confirmed;
+      if (pending) {
+        charge = value ? `${confirmed} · частичный расход` : "Ожидается сумма";
+      }
+      const label = `${dayLabel(day.date)} · ${charge}`;
+      return (
+        <li className="bar" key={day.date} title={label}>
+          <span className="sr-only">{label}</span>
+          <i
+            className={pending && value === 0 ? "c3" : "c1"}
+            style={{
+              height:
+                pending && value === 0 ? 3 : Math.round((value * height) / max),
+            }}
+          />
+        </li>
+      );
+    })}
+  </ul>
+);
+
+export const UsageChart = ({ days }: { days: UsageDay[] }) => {
+  const max = Math.max(0, ...days.map((day) => Number(day.spendUsd)));
+  const maxTick = max ? max * 1.15 : 1;
+  const axisDays = [
+    ...new Set([days[0], days[Math.floor(days.length / 2)], days.at(-1)]),
   ];
-  const unit = metric === "spend" ? "USD" : metrics[metric].toLowerCase();
-  const date = dayLabel(days[index].date);
-  const detail = pointDetail(days[index], metric);
-  const pointX = x(index);
-  const pending = awaiting(index);
-  const pointY = pending ? 50 : y(data[index][0] + data[index][1]);
-  const anchor = { left: `${pointX}%`, top: `${pointY}%` };
 
   return (
-    <figure className="usage-figure" aria-label={`${metrics[metric]} по дням`}>
-      {(metric === "tokens" || hasGap) && (
-        <figcaption className="usage-legend">
-          {metric === "tokens" && (
-            <>
-              <span>
-                <i />
-                Вход
-              </span>
-              <span>
-                <i className="usage-secondary-swatch" />
-                Выход
-              </span>
-            </>
-          )}
-          {hasGap && (
+    <>
+      <div className="usage-chart-heading">
+        <h3>Расход по дням, USD</h3>
+        <div className="legend">
+          <span>
+            <i className="c1" /> Подтверждённый расход
+          </span>
+          {days.some((day) => day.unpricedCount > 0) && (
             <span>
-              <i className="usage-pending-swatch" />
-              Сумма ожидается
+              <i className="c3" /> Ожидается сумма
             </span>
           )}
-        </figcaption>
-      )}
-      <div className="usage-grid">
-        <div aria-hidden="true" className="usage-axis">
-          {ticks.map((tickValue) => (
-            <span key={tickValue}>{scaleLabel(tickValue)}</span>
+        </div>
+      </div>
+      <div className="chart">
+        <div aria-hidden="true" className="chart__y">
+          {[maxTick, (maxTick * 2) / 3, maxTick / 3, 0].map((tick) => (
+            <span key={tick}>{scaleLabel(tick)}</span>
           ))}
         </div>
-        <div className="usage-plot">
-          <svg
-            aria-hidden="true"
-            preserveAspectRatio="none"
-            viewBox="0 0 100 100"
-          >
-            <defs>
-              <linearGradient
-                id={`${gradientId}-stroke`}
-                gradientUnits="userSpaceOnUse"
-                x1="0"
-                x2="100"
-                y1="0"
-                y2="0"
-              >
-                <stop stopColor="#81d1ff" />
-                <stop offset=".52" stopColor="#a6b6ff" />
-                <stop offset="1" stopColor="#d7aeff" />
-              </linearGradient>
-              <linearGradient
-                id={`${gradientId}-area`}
-                gradientUnits="userSpaceOnUse"
-                x1="0"
-                x2="0"
-                y1="2"
-                y2="98"
-              >
-                <stop stopColor="#a5a8ff" stopOpacity=".55" />
-                <stop offset=".56" stopColor="#8299ff" stopOpacity=".19" />
-                <stop offset="1" stopColor="#6985ed" stopOpacity=".035" />
-              </linearGradient>
-              <linearGradient
-                id={`${gradientId}-input`}
-                x1="0"
-                x2="0"
-                y1="0"
-                y2="1"
-              >
-                <stop stopColor="#9fcfff" />
-                <stop offset="1" stopColor="#647bd7" />
-              </linearGradient>
-              <linearGradient
-                id={`${gradientId}-output`}
-                x1="0"
-                x2="0"
-                y1="0"
-                y2="1"
-              >
-                <stop stopColor="#eedfff" />
-                <stop offset="1" stopColor="#b79aed" />
-              </linearGradient>
-            </defs>
-            {ticks.map((tickValue) => (
-              <line
-                className="usage-guide"
-                key={tickValue}
-                x1={0}
-                x2={100}
-                y1={y(tickValue)}
-                y2={y(tickValue)}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-            {max === 0 && !hasGap && (
-              <line
-                className="usage-zero"
-                stroke={paint("stroke")}
-                x1="0"
-                x2="100"
-                y1="98"
-                y2="98"
-                vectorEffect="non-scaling-stroke"
-              />
+        <div style={{ flex: "1 1 auto", minWidth: 0 }}>
+          <SpendBars days={days} height={200} max={maxTick} />
+          <div aria-hidden="true" className="chart__x">
+            {axisDays.map(
+              (day) => day && <span key={day.date}>{dayLabel(day.date)}</span>
             )}
-            {segments.map((segment) => {
-              const [first] = segment;
-              const end = segment.at(-1) ?? first;
-              const points = segment
-                .map((i) => `${x(i)},${y(data[i][0])}`)
-                .join(" ");
-              return (
-                <g key={days[first].date}>
-                  <polygon
-                    className="usage-area"
-                    fill={paint("area")}
-                    points={`${x(first)},98 ${points} ${x(end)},98`}
-                  />
-                  {first === end ? (
-                    <line
-                      className="usage-line"
-                      stroke={paint("stroke")}
-                      x1={x(first)}
-                      x2={x(first)}
-                      y1={y(data[first][0])}
-                      y2={y(data[first][0])}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  ) : (
-                    <polyline
-                      className="usage-line"
-                      stroke={paint("stroke")}
-                      points={points}
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  )}
-                </g>
-              );
-            })}
-            {(metric === "tokens" || hasGap) &&
-              data.map(([input, output], i) => {
-                if (awaiting(i)) {
-                  return (
-                    <line
-                      className="usage-pending"
-                      key={days[i].date}
-                      x1={x(i)}
-                      x2={x(i)}
-                      y1="2"
-                      y2="98"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  );
-                }
-                if (max === 0 && hasGap) {
-                  return (
-                    <line
-                      className="usage-zero"
-                      key={days[i].date}
-                      stroke={paint("stroke")}
-                      x1={step * i}
-                      x2={step * (i + 1)}
-                      y1="98"
-                      y2="98"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  );
-                }
-                if (metric !== "tokens" || input + output === 0) {
-                  return null;
-                }
-                return (
-                  <g key={days[i].date}>
-                    <rect
-                      fill={paint("input")}
-                      height={98 - y(input)}
-                      width={step * 0.58}
-                      x={x(i) - step * 0.29}
-                      y={y(input)}
-                    />
-                    {output > 0 && (
-                      <rect
-                        fill={paint("output")}
-                        height={98 - y(output)}
-                        width={step * 0.58}
-                        x={x(i) - step * 0.29}
-                        y={y(input + output)}
-                      />
-                    )}
-                  </g>
-                );
-              })}
-            {selected !== null && (
-              <line
-                className="usage-cursor"
-                x1={x(index)}
-                x2={x(index)}
-                y1={2}
-                y2={98}
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-          </svg>
-          <input
-            aria-label={`${metrics[metric]} по дням`}
-            aria-valuetext={`${date} · ${detail}`}
-            className="usage-scrubber"
-            max={last}
-            min={0}
-            onBlur={() => setSelected(null)}
-            onChange={(event) => setSelected(event.currentTarget.valueAsNumber)}
-            onFocus={() => setSelected(index)}
-            onPointerLeave={(event) => {
-              if (document.activeElement !== event.currentTarget) {
-                setSelected(null);
-              }
-            }}
-            onPointerMove={(event) => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              setSelected(
-                Math.max(
-                  0,
-                  Math.min(
-                    last,
-                    Math.floor(
-                      ((event.clientX - bounds.left) * days.length) /
-                        bounds.width
-                    )
-                  )
-                )
-              );
-            }}
-            type="range"
-            value={index}
-          />
-          {selected !== null && (
-            <>
-              {!pending && (
-                <span aria-hidden="true" className="usage-dot" style={anchor} />
-              )}
-              <span
-                aria-hidden="true"
-                className="usage-point"
-                data-side={pointX > 50 ? "before" : "after"}
-                data-vertical={pointY > 50 ? "above" : "below"}
-                style={anchor}
-              >
-                <span>{date}</span>
-                <strong>{detail}</strong>
-              </span>
-            </>
-          )}
-        </div>
-        <div aria-hidden="true" className="usage-ticks">
-          {tickIndices.map((i) => (
-            <span key={days[i].date}>{dayLabel(days[i].date)}</span>
-          ))}
+          </div>
         </div>
       </div>
       <span className="sr-only">
-        Вертикальная ось — {unit}. Горизонтальная ось — дни в UTC.
+        Вертикальная ось — USD. Горизонтальная ось — дни в UTC.
       </span>
-    </figure>
+    </>
   );
 };
