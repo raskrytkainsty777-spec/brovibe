@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:18.4-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-brovibe}
+      POSTGRES_USER: ${POSTGRES_USER:-brovibe}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - pg_data:/var/lib/postgresql
+    secrets: [db_password]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: ${BROVIBE_IMAGE:-brovibe:local}
+    pull_policy: never
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    command: ["bun", "apps/server/src/migrate.ts"]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+    secrets: [database_url]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: ${BROVIBE_IMAGE:-brovibe:local}
+    build: .
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-http://127.0.0.1:3000}
+      ADMIN_TRUSTED_PROXIES: ${ADMIN_TRUSTED_PROXIES:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-operator}
+      ADMIN_SESSION_TTL_MS: ${ADMIN_SESSION_TTL_MS:-43200000}
+      ADMIN_PASSWORD_HASH_FILE: /run/secrets/admin_password_hash
+      CUSTOMER_INVITE_CODE: ${CUSTOMER_INVITE_CODE:-}
+      CREDENTIAL_ENCRYPTION_KEY_FILE: /run/secrets/credential_encryption_key
+    secrets: [database_url, admin_password_hash, credential_encryption_key]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    stop_grace_period: 15s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r = await fetch('http://127.0.0.1:3000/health/ready'); process.exit(r.ok ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_data:
+
+secrets:
+  db_password:
+    file: ${SECRETS_DIR:-./secrets}/db-password
+  database_url:
+    file: ${SECRETS_DIR:-./secrets}/database-url
+  admin_password_hash:
+    file: ${SECRETS_DIR:-./secrets}/admin-password-hash
+  credential_encryption_key:
+    file: ${SECRETS_DIR:-./secrets}/upstream-encryption-key

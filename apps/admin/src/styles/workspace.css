@@ -1,0 +1,255 @@
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.6rem;
+  inset-inline-start: 0.6rem;
+  z-index: 4;
+  transform: translateY(-200%);
+  border-radius: var(--ui-radius-inset);
+  background: var(--ui-color-accent);
+  color: var(--ui-color-on-accent);
+  padding: 0.65rem 1rem;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.workspace {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 14.75rem minmax(0, 1fr);
+}
+
+.sidebar {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 2.45rem;
+  padding: 1.65rem 0.9rem 1rem;
+  border-inline-end: 1px solid var(--ui-color-border);
+  background: var(--ui-color-surface);
+}
+
+.brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.68rem;
+  padding-inline: 0.35rem;
+}
+
+.brand > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.brand-icon {
+  flex: none;
+  width: 2.65rem;
+  height: 2.65rem;
+}
+
+.brand-name,
+.brand small,
+.profile-info strong,
+.profile-info small {
+  display: block;
+}
+
+.brand-name {
+  font-size: 1.25rem;
+  font-weight: 720;
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+}
+
+.brand small,
+.profile-info small {
+  margin-block-start: 0.15rem;
+  color: var(--ui-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.sidebar nav,
+.nav-group {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.sidebar nav {
+  gap: 1.35rem;
+}
+
+.nav-group > p {
+  padding-inline: 0.65rem;
+  color: var(--ui-color-text-muted);
+  font-size: 0.71rem;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.sidebar nav a {
+  display: flex;
+  min-height: 2.65rem;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.58rem;
+  color: var(--ui-color-text-muted);
+  font-size: 0.87rem;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+
+.sidebar nav a[aria-current] {
+  border-color: var(--ui-color-border);
+  background: var(--ui-color-accent-subtle);
+  color: var(--ui-color-accent);
+  font-weight: 680;
+}
+
+@media (hover: hover) {
+  .sidebar nav a:not([aria-current]):hover {
+    background: var(--ui-color-surface-hover);
+    color: var(--ui-color-text);
+  }
+}
+
+.sidebar nav svg,
+.profile-info svg,
+.gateway-status svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: auto;
+  padding: 0.75rem 0.25rem 0;
+  border-block-start: 1px solid var(--ui-color-border);
+}
+
+.profile-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-icon {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid var(--ui-color-border);
+  border-radius: 50%;
+  color: var(--ui-color-text-muted);
+}
+
+.profile .form-status {
+  display: none;
+}
+
+.profile .error {
+  flex-basis: 100%;
+}
+
+.dashboard {
+  min-width: 0;
+  padding: clamp(1.05rem, 3.1vw, 3.25rem);
+}
+
+.dashboard > * {
+  max-width: 86rem;
+  margin-inline: auto;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-end: 1.55rem;
+  padding-block-end: 1.4rem;
+  border-block-end: 1px solid var(--ui-color-border);
+}
+
+.page-heading {
+  min-width: 0;
+}
+
+.page-heading > p {
+  max-width: 64ch;
+  margin-block-start: 0.5rem;
+  color: var(--ui-color-text-muted);
+  text-wrap: pretty;
+}
+
+.page-tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.gateway-status {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--ui-color-border-interactive);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text-muted);
+  font-size: 0.81rem;
+  font-weight: 620;
+}
+
+.gateway-status[data-status="active"] svg {
+  color: var(--ui-color-success-text);
+}
+
+@media (hover: hover) {
+  .gateway-status:hover {
+    background: var(--ui-color-surface-hover);
+    color: var(--ui-color-text);
+  }
+}
+
+.theme-toggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--ui-color-text-muted);
+}
+
+.detail-stack {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.panel {
+  display: flex;
+  min-width: 0;
+  gap: 1rem;
+  padding: clamp(0.85rem, 2.2vw, 1.35rem);
+}

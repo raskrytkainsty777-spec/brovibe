@@ -1,0 +1,43 @@
+services:
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Укажите URL внешней PostgreSQL}
+    networks: [dokploy-network]
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Укажите URL внешней PostgreSQL}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?Укажите публичный HTTPS origin}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-operator}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Укажите хеш пароля оператора}
+      CREDENTIAL_ENCRYPTION_KEY: ${CREDENTIAL_ENCRYPTION_KEY:?Укажите ключ шифрования}
+      ADMIN_TRUSTED_PROXIES: ${ADMIN_TRUSTED_PROXIES:-}
+      ADMIN_SESSION_TTL_MS: ${ADMIN_SESSION_TTL_MS:-43200000}
+      CUSTOMER_INVITE_CODE: ${CUSTOMER_INVITE_CODE:-}
+    expose:
+      - "3000"
+    networks: [dokploy-network]
+    stop_grace_period: 15s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "const r = await fetch('http://127.0.0.1:3000/health/ready'); process.exit(r.ok ? 0 : 1)",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  dokploy-network:
+    external: true

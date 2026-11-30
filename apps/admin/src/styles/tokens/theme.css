@@ -1,0 +1,58 @@
+/* Theme roles shared by feature CSS and Tailwind utilities. */
+:root {
+  color-scheme: dark;
+  --ui-color-on-destructive: var(--palette-white);
+  --ui-color-scrim: var(--palette-slate-overlay);
+  --ui-color-page: var(--palette-slate-975);
+  --ui-color-surface: var(--palette-slate-925);
+  --ui-color-surface-raised: var(--palette-slate-875);
+  --ui-color-surface-hover: var(--palette-slate-800);
+  --ui-color-field: var(--palette-slate-950);
+  --ui-color-field-hover: var(--palette-slate-900);
+  --ui-color-text: var(--palette-slate-100);
+  --ui-color-text-muted: var(--palette-slate-300);
+  --ui-color-border: var(--palette-slate-750);
+  --ui-color-border-checkbox: var(--palette-slate-500);
+  --ui-color-border-interactive: var(--palette-slate-700);
+  --ui-color-accent: var(--palette-mint-200);
+  --ui-color-accent-hover: var(--palette-mint-100);
+  --ui-color-on-accent: var(--palette-mint-950);
+  --ui-color-accent-subtle: var(--palette-mint-900);
+  --ui-color-focus: var(--palette-mint-125);
+  --ui-color-success-text: var(--palette-green-200);
+  --ui-color-success-surface: var(--palette-green-950);
+  --ui-color-warning-text: var(--palette-amber-200);
+  --ui-color-warning-surface: var(--palette-amber-950);
+  --ui-color-error-text: var(--palette-rose-200);
+  --ui-color-error-surface: var(--palette-rose-950);
+  --ui-color-destructive: var(--palette-rose-650);
+  --ui-color-shadow: var(--palette-slate-shadow-deep);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ui-color-page: var(--palette-slate-75);
+  --ui-color-surface: var(--palette-white);
+  --ui-color-surface-raised: var(--palette-slate-50);
+  --ui-color-surface-hover: var(--palette-slate-150);
+  --ui-color-field: var(--palette-slate-25);
+  --ui-color-field-hover: var(--palette-white);
+  --ui-color-text: var(--palette-slate-850);
+  --ui-color-text-muted: var(--palette-slate-600);
+  --ui-color-border: var(--palette-slate-200);
+  --ui-color-border-checkbox: var(--palette-slate-400);
+  --ui-color-border-interactive: var(--palette-slate-250);
+  --ui-color-accent: var(--palette-mint-700);
+  --ui-color-accent-hover: var(--palette-mint-800);
+  --ui-color-on-accent: var(--palette-white);
+  --ui-color-accent-subtle: var(--palette-mint-75);
+  --ui-color-focus: var(--palette-mint-650);
+  --ui-color-success-text: var(--palette-green-700);
+  --ui-color-success-surface: var(--palette-green-75);
+  --ui-color-warning-text: var(--palette-amber-800);
+  --ui-color-warning-surface: var(--palette-amber-75);
+  --ui-color-error-text: var(--palette-rose-750);
+  --ui-color-error-surface: var(--palette-rose-75);
+  --ui-color-destructive: var(--palette-rose-700);
+  --ui-color-shadow: var(--palette-slate-shadow-dim);
+}

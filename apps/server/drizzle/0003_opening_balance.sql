@@ -1,0 +1,1 @@
+ALTER TABLE "customers" ADD COLUMN "opening_balance_usd" numeric(30, 12) DEFAULT '0' NOT NULL;

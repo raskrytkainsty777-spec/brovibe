@@ -1,0 +1,16 @@
+:root {
+  --ui-font-body: Onest, system-ui, -apple-system, sans-serif;
+  --ui-font-mono: ui-monospace, "SF Mono", Consolas, monospace;
+  --ui-font-size-body: 0.9375rem;
+  --ui-size-control: 2.625rem;
+  --ui-space-control-inline: 0.875rem;
+  --ui-radius-control: 0.6875rem;
+  --ui-radius-card: 0.875rem;
+  --ui-radius-dialog: 0.95rem;
+  --ui-radius-inset: 0.5rem;
+  --ui-duration-hover: 140ms;
+  --ui-duration-press: 150ms;
+  --ui-duration-dialog-in: 200ms;
+  --ui-duration-dialog-out: 150ms;
+  --ui-ease-dialog: cubic-bezier(0.2, 0, 0, 1);
+}

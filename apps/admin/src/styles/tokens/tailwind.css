@@ -1,0 +1,20 @@
+@theme inline {
+  --color-background: var(--ui-color-field);
+  --color-foreground: var(--ui-color-text);
+  --color-card: var(--ui-color-surface);
+  --color-card-foreground: var(--ui-color-text);
+  --color-primary: var(--ui-color-accent);
+  --color-primary-hover: var(--ui-color-accent-hover);
+  --color-primary-foreground: var(--ui-color-on-accent);
+  --color-secondary: var(--ui-color-surface-raised);
+  --color-secondary-foreground: var(--ui-color-text);
+  --color-accent: var(--ui-color-surface-hover);
+  --color-accent-foreground: var(--ui-color-text);
+  --color-border: var(--ui-color-border);
+  --color-action-border: var(--ui-color-border-interactive);
+  --color-ring: var(--ui-color-focus);
+  --color-muted-foreground: var(--ui-color-text-muted);
+  --color-destructive-foreground: var(--ui-color-on-destructive);
+  --color-destructive: var(--ui-color-destructive);
+  --radius-control: var(--ui-radius-control);
+}

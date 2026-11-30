@@ -1,0 +1,29 @@
+{
+  "name": "brovibe",
+  "private": true,
+  "workspaces": [
+    "apps/server",
+    "apps/admin",
+    "apps/client"
+  ],
+  "type": "module",
+  "scripts": {
+    "check": "ultracite check",
+    "fix": "ultracite fix",
+    "typecheck": "tsc -p apps/server && tsc -p apps/admin && tsc -p apps/client",
+    "build": "bun --bun --filter @brovibe/admin --filter @brovibe/client build",
+    "start": "bun apps/server/src/index.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun apps/server/src/migrate.ts",
+    "test:acceptance": "bun apps/server/test/acceptance.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "drizzle-kit": "0.31.11",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "typescript": "7.0.2",
+    "ultracite": "8.3.1"
+  },
+  "packageManager": "bun@1.4.5"
+}

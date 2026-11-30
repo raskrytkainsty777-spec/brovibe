@@ -1,0 +1,156 @@
+.journal .modal {
+  inline-size: min(46rem, calc(100% - 1.5rem));
+  scroll-padding-block-end: 3.5rem;
+}
+
+.journal-detail-status {
+  display: block;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--ui-radius-inset);
+  color: var(--ui-color-success-text);
+  background: var(--ui-color-success-surface);
+  font-size: 0.85rem;
+}
+
+.journal .journal-detail-status:empty {
+  margin: 0;
+  padding: 0;
+}
+
+.journal-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  padding-block: 0.2rem;
+}
+
+.journal-detail-meta strong,
+.journal-detail-meta code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.journal-detail-meta code {
+  margin-block-start: 0.15rem;
+  color: var(--ui-color-text-muted);
+  font-size: 0.8rem;
+}
+
+.journal .detail-group {
+  padding-block-start: 0.8rem;
+  border-block-start: 1px solid var(--ui-color-border);
+}
+
+.journal .detail-group > * + * {
+  margin-block-start: 0.55rem;
+}
+
+.journal .record-fields,
+.journal .detail-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.65rem 0.9rem;
+}
+
+.journal .record-fields dt,
+.journal .detail-money span {
+  color: var(--ui-color-text-muted);
+  font-size: 0.76rem;
+}
+
+.journal .record-fields dd,
+.journal .detail-money strong {
+  display: block;
+  margin-block-start: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.journal .record-fields dd {
+  font-size: 0.86rem;
+}
+
+.journal .detail-money {
+  padding: 0.65rem;
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-inset);
+  background: var(--ui-color-surface-raised);
+}
+
+.journal .detail-money strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-source-label {
+  color: var(--ui-color-text-muted);
+  font-size: 0.8rem;
+}
+
+.journal-source-label strong {
+  margin-inline-start: 0.25rem;
+  color: var(--ui-color-text);
+}
+
+.journal-reconciliation {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid
+    color-mix(in srgb, var(--ui-color-accent) 35%, var(--ui-color-border));
+  border-radius: 0.6rem;
+  background: var(--ui-color-surface-raised);
+}
+
+.journal-reconciliation > :is(form, button) {
+  min-inline-size: 0;
+}
+
+.journal-reconciliation > button {
+  justify-self: start;
+}
+
+.journal .modal > footer {
+  position: sticky;
+  inset-block-end: 0;
+  padding-block: 0.45rem;
+  background: var(--ui-color-surface);
+}
+
+@container journal (max-width: 54rem) {
+  .journal-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container journal (max-width: 49rem) {
+  .journal-scroll-hint {
+    display: flex;
+  }
+
+  .journal .metrics,
+  .journal-sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journal-source:nth-child(odd) {
+    border-inline-start: 0;
+  }
+}
+
+@container journal (max-width: 35rem) {
+  .journal-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .journal-filter-grid > .field:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container journal (max-width: 26rem) {
+  .journal-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

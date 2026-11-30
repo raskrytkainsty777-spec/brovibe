@@ -1,0 +1,62 @@
+@media (max-width: 55rem) {
+  .workspace,
+  .login-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+    gap: 0.95rem;
+    padding: 0.85rem 1rem;
+    overflow: visible;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--ui-color-border);
+  }
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .nav-group {
+    display: contents;
+  }
+  .nav-group > p {
+    display: none;
+  }
+  .profile {
+    margin-block-start: 0;
+    padding-block-start: 0.55rem;
+  }
+  .login-layout {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .login-art {
+    min-height: 5.2rem;
+    align-content: center;
+    padding: 1rem;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--ui-color-border);
+  }
+  .login-diagram {
+    display: none;
+  }
+  .login-main {
+    align-items: start;
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .sidebar nav a {
+    flex: 1 0 calc(50% - 0.35rem);
+    min-width: 0;
+  }
+  .page-header {
+    padding-block-end: 1rem;
+  }
+  .row-actions button {
+    min-height: 2.25rem;
+    height: auto;
+    white-space: normal;
+  }
+}

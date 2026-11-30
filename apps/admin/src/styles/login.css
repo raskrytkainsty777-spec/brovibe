@@ -1,0 +1,132 @@
+.login-layout,
+.session-state {
+  min-height: 100dvh;
+}
+
+.session-state {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 1.25rem;
+}
+
+.login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.login-art {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 100%;
+  align-content: start;
+  padding: clamp(1.35rem, 4vw, 3.5rem);
+  overflow: clip;
+  border-inline-end: 1px solid var(--ui-color-border);
+  background: radial-gradient(
+    ellipse at 50% 56%,
+    var(--ui-color-accent-subtle),
+    var(--ui-color-surface) 66%
+  );
+}
+
+.login-art > .brand {
+  z-index: 1;
+  width: fit-content;
+}
+
+.login-diagram {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.35rem, 1.4vw, 1.1rem);
+  pointer-events: none;
+}
+
+.login-diagram::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    radial-gradient(
+        circle,
+        var(--ui-color-border-interactive) 0.7px,
+        transparent 0.9px
+      )
+      50% 50% / 2rem 2rem,
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      transparent 0 15%,
+      var(--ui-color-border) 15.1% 15.3%,
+      transparent 15.4% 23%
+    );
+  mask-image: radial-gradient(ellipse 67% 57%, black 27%, transparent 100%);
+}
+
+.diagram-node {
+  z-index: 1;
+  display: grid;
+  flex: none;
+  width: clamp(2.7rem, 5vw, 4.6rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid var(--ui-color-border-interactive);
+  border-radius: 0.9rem;
+  background: var(--ui-color-surface-raised);
+  color: var(--ui-color-text-muted);
+  box-shadow: 0 10px 36px var(--ui-color-shadow);
+}
+
+.diagram-node svg {
+  width: 42%;
+  height: 42%;
+}
+
+.diagram-node-core {
+  z-index: 1;
+  width: clamp(4.2rem, 8vw, 7.3rem);
+  height: auto;
+}
+
+.diagram-path {
+  z-index: 1;
+  width: clamp(1.2rem, 4vw, 3.5rem);
+  border-block-start: 1px dashed var(--ui-color-accent);
+}
+
+.login-main {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  padding: clamp(1.25rem, 4vw, 3.3rem);
+}
+
+.login-tools {
+  justify-self: end;
+}
+
+.login-card {
+  width: min(100%, 26rem);
+  justify-self: center;
+  gap: 1.45rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.login-card h1 {
+  font-size: clamp(1.65rem, 3vw, 2rem);
+}
+
+.login-card .form-stack {
+  gap: 0.95rem;
+}
+
+.login-card .form-stack > button {
+  justify-self: stretch;
+  margin-block-start: 0.25rem;
+}
