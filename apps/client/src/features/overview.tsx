@@ -133,17 +133,39 @@ export const Overview = ({
         <h2>Добро пожаловать</h2>
       </div>
       <div className="bonus">
-        <Icon name="gift" size={40} style={{ color: "var(--accent-text)" }} />
-        <div className="bonus__text">
-          <b>Первый запрос</b>
-          <div>
-            Создайте ключ и подключите инструмент, чтобы проверить любую
-            доступную модель.
+        <div className="bonus__header">
+          <Icon name="gift" size={40} style={{ color: "var(--accent-text)" }} />
+          <div className="bonus__title">
+            <b>500,00 ₽ бонус новым клиентам</b>
+            <span className="muted">Выполните два простых задания</span>
           </div>
         </div>
-        <a className="btn btn--primary" href="#connect">
-          Сделать первый запрос
-        </a>
+        <div className="bonus__tasks">
+          <div className="bonus__task">
+            <div className="bonus__task-icon">
+              <Icon name="keys" size={20} />
+            </div>
+            <div className="bonus__task-content">
+              <b>+100,00 ₽ за подписку на канал</b>
+              <span className="muted">Запустите бота BroVibe в Telegram и подпишитесь на канал.</span>
+            </div>
+            <a className="btn btn--primary btn--sm" href="https://t.me/brovibe_ru">
+              Запустить бота
+            </a>
+          </div>
+          <div className="bonus__task">
+            <div className="bonus__task-icon">
+              <Icon name="billing" size={20} />
+            </div>
+            <div className="bonus__task-content">
+              <b>+400,00 ₽ при первом пополнении</b>
+              <span className="muted">Пополните баланс на 500,00 ₽ или больше — бонус придёт вместе с оплатой.</span>
+            </div>
+            <a className="btn btn--primary btn--sm" href="#billing">
+              Пополнить
+            </a>
+          </div>
+        </div>
       </div>
       {showSecurity && (
         <div className="alert">
